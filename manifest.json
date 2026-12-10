@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Sticker Made Easy",
+  "version": "3.2",
+  "description": "Open a sticker PDF and add precise cut lines in one click — download or print instantly, no uploading needed.",
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icon16.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
+  },
+  "permissions": ["activeTab", "tabs", "storage"],
+  "host_permissions": ["<all_urls>"],
+  "web_accessible_resources": [
+    {
+      "resources": ["lib/pdf.worker.min.js", "print.html", "print.js"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Sticker Made Easy</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 300px;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #f4f6f8;
+    color: #1f2933;
+  }
+  .header {
+    background: #0b3d2e;
+    color: #fff;
+    padding: 13px 16px 11px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .header-icon { font-size: 20px; }
+  .header h1 { font-size: 13px; font-weight: 700; }
+  .header p  { font-size: 11px; opacity: 0.7; margin-top: 2px; }
+
+  .body { padding: 14px; }
+
+  /* ── State: detecting ── */
+  #stateDetecting { text-align: center; padding: 26px 0; color: #52606d; font-size: 13px; }
+  #stateDetecting .spinner {
+    width: 26px; height: 26px; margin: 0 auto 12px;
+    border: 3px solid #d9e2ec; border-top-color: #0b3d2e;
+    border-radius: 50%; animation: spin .7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── State: no PDF (quiet / blank) ── */
+  #stateNoPdf { text-align:center; padding: 30px 4px 10px; }
+  #stateNoPdf p.wait { font-size: 12.5px; color: #9aa5b1; line-height: 1.5; }
+
+  .manual-link {
+    display: block; margin-top: 16px; font-size: 11px;
+    color: #9aa5b1; text-decoration: underline; cursor: pointer;
+    background: none; border: none; font-family: inherit;
+  }
+  .manual-link:hover { color: #52606d; }
+
+  .dropzone {
+    display: none;
+    border: 2px dashed #9aa5b1; border-radius: 7px;
+    padding: 14px 10px; text-align: center; cursor: pointer;
+    font-size: 12px; color: #52606d; background:#fff;
+    margin-top: 12px;
+    transition: border-color .2s, background .2s;
+  }
+  .dropzone.open { display: block; }
+  .dropzone:hover, .dropzone.drag { border-color:#0b3d2e; background:#eef7f1; }
+  input[type=file] { display:none; }
+
+  /* ── State: ready ── */
+  #stateReady {}
+  .pdf-badge {
+    display: flex; align-items: center; gap: 10px;
+    background: #fff; border: 1px solid #d9e2ec; border-radius: 7px;
+    padding: 10px 12px; margin-bottom: 12px;
+  }
+  .pdf-badge .pdf-icon { font-size: 22px; }
+  .pdf-badge .pdf-name { font-size: 12px; font-weight: 600; color: #0b3d2e; word-break:break-all; line-height:1.4; }
+  .pdf-badge .pdf-src  { font-size: 11px; color: #9aa5b1; margin-top:2px; }
+
+  .preview-box { text-align:center; margin-bottom:12px; }
+  .preview-box img {
+    max-width:100%; max-height:180px; object-fit:contain;
+    border:1px solid #d9e2ec; border-radius:6px;
+  }
+  .preview-loading { font-size:12px; color:#52606d; padding:20px 0; text-align:center; }
+
+  .option-row {
+    display:flex; align-items:center; justify-content:space-between;
+    font-size:12px; color:#52606d; margin-bottom:6px;
+  }
+  .option-row input[type=number] {
+    width:55px; padding:4px 6px; border:1px solid #d9e2ec;
+    border-radius:4px; font-size:12px; text-align:center;
+  }
+  #status { font-size:12px; text-align:center; min-height:16px; margin-bottom:10px; }
+  #status.error   { color:#c0392b; }
+  #status.ok      { color:#0b3d2e; }
+  #status.loading { color:#52606d; }
+
+  .btn-row { display:flex; gap:8px; }
+  .btn {
+    flex:1; padding:9px 6px; border:none; border-radius:6px;
+    font-size:12px; font-weight:600; cursor:pointer; transition:background .15s;
+  }
+  .btn:disabled { background:#b0bec5; color:#fff; cursor:not-allowed; }
+  .btn-primary { background:#0b3d2e; color:#fff; }
+  .btn-primary:hover:not(:disabled) { background:#0e4f3b; }
+  .btn-secondary { background:#e8f0ed; color:#0b3d2e; }
+  .btn-secondary:hover:not(:disabled) { background:#d0e8df; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-icon">✂️</div>
+  <div>
+    <h1>Sticker Made Easy</h1>
+  </div>
+</div>
+
+<div class="body">
+
+  <!-- Detecting current tab -->
+  <div id="stateDetecting">
+    <div class="spinner"></div>
+    Looking for a sticker…
+  </div>
+
+  <!-- Not (yet) a PDF tab — quiet, no pushy instructions -->
+  <div id="stateNoPdf" style="display:none">
+    <p class="wait">Waiting to determine sticker…</p>
+    <button type="button" class="manual-link" id="manualLinkBtn">upload a file instead</button>
+    <div class="dropzone" id="dropzone">
+      Drop PDF here or <strong>click to browse</strong>
+      <input type="file" id="fileInput" accept=".pdf">
+    </div>
+  </div>
+
+  <!-- PDF detected / ready -->
+  <div id="stateReady" style="display:none">
+    <div class="pdf-badge">
+      <div class="pdf-icon">📄</div>
+      <div>
+        <div class="pdf-name" id="pdfName">sticker.pdf</div>
+        <div class="pdf-src" id="pdfSrc">from current tab</div>
+      </div>
+    </div>
+
+    <div class="option-row">
+      <label for="marginInput">Cutline margin (mm)</label>
+      <input type="number" id="marginInput" value="6" step="0.5" min="0" max="20">
+    </div>
+
+    <div class="preview-box" id="previewBox">
+      <div class="preview-loading" id="previewLoading">Generating preview…</div>
+    </div>
+
+    <div id="status"></div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary"   id="downloadBtn" disabled>⬇ Download</button>
+      <button class="btn btn-secondary" id="printBtn"    disabled>🖨 Print</button>
+    </div>
+  </div>
+
+</div>
+
+<script src="lib/pdf.min.js"></script>
+<script src="lib/pdf-lib.min.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>
